@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>語法森林探險：讓</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #f0fdf4; /* green-50 */
+            overflow-x: hidden;
+        }
+
+        .nature-bg {
+            background-image: url('data:image/svg+xml,%3Csvg width="100" height="100" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"%3E%3Cpath d="M15 80 L30 50 L45 80 Z" fill="%23dcfce7" /%3E%3Cpath d="M60 85 L75 60 L90 85 Z" fill="%23dcfce7" /%3E%3Ccircle cx="80" cy="20" r="5" fill="%23fef3c7" /%3E%3C/svg%3E');
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .leaf-float {
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(10deg); }
+            100% { transform: translateY(0px) rotate(0deg); }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Game Data covering L13-L16 vocabulary and "讓" grammar
+        const questions = [
+            {
+                id: 1,
+                type: "scramble",
+                usage: "passive", // S+讓+NP+(給)+V了
+                context: "L13: 3C產品",
+                question: "請重組句子：",
+                parts: ["筆電", "讓", "弄壞", "妹妹", "給", "了", "我的"],
+                answer: "我的筆電讓妹妹給弄壞了",
+                explanation: "這是「被動」用法：S (受事者) + 讓 + NP (施事者) + 給 + V + 了。"
+            },
+            {
+                id: 2,
+                type: "choice",
+                usage: "causative", // Event -> Emotion
+                context: "L14: 過年",
+                question: "大家聚在一起吃年夜飯，(      )我覺得很溫暖。",
+                options: ["把", "被", "讓", "給"],
+                answer: "讓",
+                explanation: "這是「使役」用法：這件事(吃年夜飯)使我產生某種感覺(溫暖)。"
+            },
+            {
+                id: 3,
+                type: "fill",
+                usage: "permission", // Allow
+                context: "L15: 教育/規則",
+                question: "上課的時候，老師不(      )我們玩手機。",
+                answer: "讓",
+                explanation: "這是「允許」用法：老師不同意/不允許我們做這件事。"
+            },
+            {
+                id: 4,
+                type: "scramble",
+                usage: "request", // Ask/Tell
+                context: "L16: 世界文化日",
+                question: "請重組句子：",
+                parts: ["我們", "老師", "舉辦", "讓", "活動", "去", "幫忙"],
+                answer: "老師讓我們去幫忙舉辦活動",
+                explanation: "這是「命令/請求」用法：老師叫/請我們去做某事。"
+            },
+            {
+                id: 5,
+                type: "choice",
+                usage: "passive",
+                context: "L13: 保證書",
+                question: "「保證書讓我不小心弄丟了」這句話的意思是？",
+                options: ["我叫保證書走開", "保證書被我弄丟了", "保證書讓我去弄丟"],
+                answer: "保證書被我弄丟了",
+                explanation: "這是口語中常見的被動句，「讓」字在這裡可以替換成「被」。"
+            },
+            {
+                id: 6,
+                type: "scramble",
+                usage: "causative",
+                context: "L14: 鞭炮",
+                question: "請重組句子：",
+                parts: ["鞭炮聲", "一跳", "讓", "嚇了", "孩子"],
+                answer: "鞭炮聲讓孩子嚇了一跳",
+                explanation: "聲音(S) 造成 孩子(O) 嚇了一跳的狀態。"
+            },
+            {
+                id: 7,
+                type: "choice",
+                usage: "permission",
+                context: "L13: 3C產品/父母",
+                question: "只要你功課做完，媽媽就(      )你玩平板電腦。",
+                options: ["讓", "被", "把", "對"],
+                answer: "讓",
+                explanation: "表示「允許」你玩。"
+            },
+            {
+                id: 8,
+                type: "fill",
+                usage: "request",
+                context: "General Request",
+                question: "請你(      )他明天別遲到。",
+                answer: "讓",
+                explanation: "表示「轉告、吩咐」，請你叫他別遲到。"
+            },
+            {
+                id: 9,
+                type: "scramble",
+                usage: "passive",
+                context: "General Passive",
+                question: "請重組句子：",
+                parts: ["那個", "壞人", "警察", "抓走", "讓", "給", "了"],
+                answer: "那個壞人讓警察給抓走了",
+                explanation: "被動句型：S(壞人) + 讓 + NP(警察) + 給 + V(抓走) + 了。"
+            },
+            {
+                id: 10,
+                type: "choice",
+                usage: "causative",
+                context: "L15: 禮貌",
+                question: "那個人的沒禮貌，(      )大家都很生氣。",
+                options: ["把", "給", "讓", "去"],
+                answer: "讓",
+                explanation: "這件事導致了大家生氣的結果。"
+            },
+            {
+                id: 11,
+                type: "choice",
+                usage: "mixed",
+                context: "Concept Check",
+                question: "下列哪一個「讓」的意思是「被」(Passive)？",
+                options: ["媽媽不讓我也去", "這件事讓我很感動", "我的蛋糕讓他給吃了"],
+                answer: "我的蛋糕讓他給吃了",
+                explanation: "A是允許，B是使役，C是被動(被他吃了)。"
+            },
+            {
+                id: 12,
+                type: "scramble",
+                usage: "causative",
+                context: "L15: 孔子/道理",
+                question: "請重組句子：",
+                parts: ["孔子的", "故事", "道理", "明白", "讓", "我們", "很多"],
+                answer: "孔子的故事讓我們明白很多道理",
+                explanation: "故事(S) 使 我們(O) 明白道理。"
+            },
+            {
+                id: 13,
+                type: "fill",
+                usage: "passive",
+                context: "Particle Check",
+                question: "填入缺少的字：我的手機讓小偷(      )偷走了。",
+                answer: "給",
+                explanation: "在「S+讓+NP+給+V了」句型中，常用「給」來加強被動語氣。"
+            },
+            {
+                id: 14,
+                type: "choice",
+                usage: "request",
+                context: "L16: 邀請",
+                question: "主任(      )我去邀請外國學生參加活動。",
+                options: ["讓", "被", "把", "為"],
+                answer: "讓",
+                explanation: "主任「叫/派」我去邀請。"
+            },
+            {
+                id: 15,
+                type: "scramble",
+                usage: "mixed",
+                context: "Negative Imperative",
+                question: "請重組句子：",
+                parts: ["這件事", "讓", "知道", "別", "爸爸"],
+                answer: ["這件事別讓爸爸知道", "別讓爸爸知道這件事"],
+                explanation: "意思是「不要允許/不要使」爸爸知道。"
+            }
+        ];
+
+        // Component: Start Screen
+        const StartScreen = ({ onStart }) => (
+            <div className="flex flex-col items-center justify-center min-h-[60vh] text-center p-8 fade-in">
+                <div className="text-6xl text-green-600 mb-6 leaf-float">
+                    <i className="fas fa-tree"></i>
+                </div>
+                <h1 className="text-4xl font-bold text-green-800 mb-4">語法森林探險</h1>
+                <p className="text-xl text-green-700 mb-8">複習第13-16課的生詞與「讓」的四種用法</p>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-2xl w-full mb-8 text-left">
+                    <div className="bg-white p-4 rounded-lg shadow-md border-l-4 border-green-500">
+                        <h3 className="font-bold text-green-700 mb-2">1. 被動 (Passive)</h3>
+                        <p className="text-gray-600 text-sm">S + 讓 + NP + (給) + V了<br/>ex: 我的衣服讓妹妹給穿壞了。</p>
+                    </div>
+                    <div className="bg-white p-4 rounded-lg shadow-md border-l-4 border-green-500">
+                        <h3 className="font-bold text-green-700 mb-2">2. 使役 (Causative)</h3>
+                        <p className="text-gray-600 text-sm">一件事發生後，讓人覺得/變怎麼樣<br/>ex: 小明打我，讓我受傷了。</p>
+                    </div>
+                    <div className="bg-white p-4 rounded-lg shadow-md border-l-4 border-green-500">
+                        <h3 className="font-bold text-green-700 mb-2">3. 允許 (Permission)</h3>
+                        <p className="text-gray-600 text-sm">同意某人做某事<br/>ex: 老師讓小張離開教室。</p>
+                    </div>
+                    <div className="bg-white p-4 rounded-lg shadow-md border-l-4 border-green-500">
+                        <h3 className="font-bold text-green-700 mb-2">4. 命令/請求 (Request)</h3>
+                        <p className="text-gray-600 text-sm">叫、請某人做某事<br/>ex: 小美讓我過去找她。</p>
+                    </div>
+                </div>
+
+                <button 
+                    onClick={onStart}
+                    className="px-8 py-4 bg-green-600 text-white rounded-full text-xl font-bold hover:bg-green-700 transform hover:scale-105 transition-all shadow-lg flex items-center gap-2"
+                >
+                    <i className="fas fa-play"></i> 開始探險
+                </button>
+            </div>
+        );
+
+        // Component: Question Card
+        const QuestionCard = ({ question, onAnswer, feedback, currentAnswer, setCurrentAnswer }) => {
+            
+            // Scramble Logic
+            const [scrambledParts, setScrambledParts] = useState([]);
+            const [selectedParts, setSelectedParts] = useState([]);
+
+            useEffect(() => {
+                if (question.type === 'scramble') {
+                    // Start with the parts provided in the question data
+                    // We don't randomize here to keep it simpler for the user, 
+                    // or we could randomize: [...question.parts].sort(() => Math.random() - 0.5)
+                    setScrambledParts([...question.parts].sort(() => Math.random() - 0.5));
+                    setSelectedParts([]);
+                }
+                setCurrentAnswer("");
+            }, [question]);
+
+            const handleScrambleClick = (part, index, isSelected) => {
+                if (feedback) return; // Prevent changing after answer
+
+                if (!isSelected) {
+                    // Move from pool to answer
+                    const newScrambled = [...scrambledParts];
+                    newScrambled.splice(index, 1);
+                    setScrambledParts(newScrambled);
+                    setSelectedParts([...selectedParts, part]);
+                    setCurrentAnswer([...selectedParts, part].join(""));
+                } else {
+                    // Move from answer back to pool
+                    const newSelected = [...selectedParts];
+                    newSelected.splice(index, 1);
+                    setSelectedParts(newSelected);
+                    setScrambledParts([...scrambledParts, part]);
+                    setCurrentAnswer(newSelected.join(""));
+                }
+            };
+
+            const handleSubmit = () => {
+                if (question.type === 'scramble') {
+                     onAnswer(selectedParts.join(""));
+                } else {
+                     onAnswer(currentAnswer);
+                }
+            };
+
+            return (
+                <div className="bg-white/90 backdrop-blur-sm rounded-2xl shadow-xl p-6 md:p-8 max-w-2xl w-full mx-auto fade-in border border-green-100">
+                    <div className="flex justify-between items-center mb-6 border-b border-gray-200 pb-4">
+                        <span className="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">
+                            {question.usage === 'passive' ? '被動 (Passive)' :
+                             question.usage === 'causative' ? '感受 (Feeling)' :
+                             question.usage === 'permission' ? '允許 (Allow)' :
+                             question.usage === 'request' ? '命令 (Order)' : '綜合 (Mixed)'}
+                        </span>
+                        <span className="text-gray-500 text-sm">Context: {question.context}</span>
+                    </div>
+
+                    <h2 className="text-2xl font-bold text-gray-800 mb-6 leading-relaxed">
+                        {question.question}
+                    </h2>
+
+                    {/* Scramble Type */}
+                    {question.type === 'scramble' && (
+                        <div className="space-y-6">
+                            <div className="min-h-[60px] p-4 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300 flex flex-wrap gap-2 items-center">
+                                {selectedParts.length === 0 && <span className="text-gray-400">點擊下方詞語組句...</span>}
+                                {selectedParts.map((part, idx) => (
+                                    <button 
+                                        key={idx}
+                                        onClick={() => handleScrambleClick(part, idx, true)}
+                                        className="bg-green-500 text-white px-3 py-2 rounded shadow hover:bg-red-500 transition-colors"
+                                        disabled={!!feedback}
+                                    >
+                                        {part}
+                                    </button>
+                                ))}
+                            </div>
+                            <div className="flex flex-wrap gap-2 justify-center">
+                                {scrambledParts.map((part, idx) => (
+                                    <button 
+                                        key={idx}
+                                        onClick={() => handleScrambleClick(part, idx, false)}
+                                        className="bg-white border border-green-500 text-green-700 px-3 py-2 rounded shadow hover:bg-green-50 transition-colors"
+                                        disabled={!!feedback}
+                                    >
+                                        {part}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Choice Type */}
+                    {question.type === 'choice' && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {question.options.map((opt, idx) => (
+                                <button
+                                    key={idx}
+                                    onClick={() => setCurrentAnswer(opt)}
+                                    className={`p-4 rounded-lg border-2 text-lg font-medium transition-all
+                                        ${currentAnswer === opt 
+                                            ? 'border-green-500 bg-green-50 text-green-700' 
+                                            : 'border-gray-200 hover:border-green-300 text-gray-700'}
+                                    `}
+                                    disabled={!!feedback}
+                                >
+                                    {opt}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+
+                    {/* Fill Type */}
+                    {question.type === 'fill' && (
+                        <div className="flex justify-center">
+                            <input 
+                                type="text"
+                                value={currentAnswer}
+                                onChange={(e) => setCurrentAnswer(e.target.value.trim())}
+                                placeholder="請輸入答案"
+                                className="w-full max-w-md p-4 text-center text-xl border-2 border-green-300 rounded-lg focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-200"
+                                disabled={!!feedback}
+                            />
+                        </div>
+                    )}
+
+                    {!feedback && (
+                        <div className="mt-8 flex justify-center">
+                            <button
+                                onClick={handleSubmit}
+                                disabled={!currentAnswer}
+                                className={`px-8 py-3 rounded-full text-lg font-bold shadow-md transition-all
+                                    ${currentAnswer 
+                                        ? 'bg-green-600 text-white hover:bg-green-700 transform hover:-translate-y-1' 
+                                        : 'bg-gray-300 text-gray-500 cursor-not-allowed'}
+                                `}
+                            >
+                                提交答案
+                            </button>
+                        </div>
+                    )}
+
+                    {feedback && (
+                        <div className={`mt-8 p-4 rounded-lg border-l-4 ${feedback.isCorrect ? 'bg-green-50 border-green-500' : 'bg-red-50 border-red-500'} fade-in`}>
+                            <div className="flex items-start gap-3">
+                                <div className={`text-2xl ${feedback.isCorrect ? 'text-green-500' : 'text-red-500'}`}>
+                                    <i className={`fas ${feedback.isCorrect ? 'fa-check-circle' : 'fa-times-circle'}`}></i>
+                                </div>
+                                <div>
+                                    <h3 className={`font-bold text-lg mb-1 ${feedback.isCorrect ? 'text-green-800' : 'text-red-800'}`}>
+                                        {feedback.isCorrect ? '答對了！' : '加油，再試一次！'}
+                                    </h3>
+                                    <p className="text-gray-700 mb-2">
+                                        <span className="font-semibold">正確答案：</span> {question.answer}
+                                    </p>
+                                    <p className="text-gray-600 text-sm">
+                                        <span className="font-semibold">解析：</span> {question.explanation}
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="mt-4 flex justify-end">
+                                <button
+                                    onClick={feedback.onNext}
+                                    className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+                                >
+                                    下一題 <i className="fas fa-arrow-right ml-1"></i>
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        // Component: End Screen
+        const EndScreen = ({ score, total, onRestart }) => {
+            const percentage = Math.round((score / total) * 100);
+            
+            return (
+                <div className="flex flex-col items-center justify-center min-h-[60vh] text-center p-8 fade-in bg-white/90 rounded-2xl shadow-xl max-w-2xl mx-auto">
+                    <div className="mb-6 relative">
+                        <i className="fas fa-crown text-6xl text-yellow-400 absolute -top-8 -right-8 rotate-12"></i>
+                        <div className="w-32 h-32 rounded-full border-8 border-green-500 flex items-center justify-center bg-green-50">
+                            <span className="text-4xl font-bold text-green-700">{score}</span>
+                            <span className="text-xl text-gray-400">/{total}</span>
+                        </div>
+                    </div>
+                    
+                    <h2 className="text-3xl font-bold text-gray-800 mb-4">探險結束！</h2>
+                    
+                    <p className="text-xl text-gray-600 mb-8">
+                        {percentage === 100 ? "太厲害了！你是語法大師！" :
+                         percentage >= 80 ? "做得很好！差一點就滿分了！" :
+                         percentage >= 60 ? "不錯喔！繼續加油！" :
+                         "沒關係，多練習幾次會更好！"}
+                    </p>
+
+                    <div className="w-full bg-gray-200 rounded-full h-4 mb-8 max-w-md overflow-hidden">
+                        <div 
+                            className="bg-green-500 h-4 rounded-full transition-all duration-1000"
+                            style={{ width: `${percentage}%` }}
+                        ></div>
+                    </div>
+
+                    <button 
+                        onClick={onRestart}
+                        className="px-8 py-3 bg-green-600 text-white rounded-full text-lg font-bold hover:bg-green-700 transform hover:scale-105 transition-all shadow-md flex items-center gap-2"
+                    >
+                        <i className="fas fa-redo"></i> 再玩一次
+                    </button>
+                </div>
+            );
+        };
+
+        // Main App Component
+        const App = () => {
+            const [gameState, setGameState] = useState('start'); // start, playing, end
+            const [currentQuestionIdx, setCurrentQuestionIdx] = useState(0);
+            const [score, setScore] = useState(0);
+            const [feedback, setFeedback] = useState(null);
+            const [currentAnswer, setCurrentAnswer] = useState("");
+
+            const handleStart = () => {
+                setGameState('playing');
+                setCurrentQuestionIdx(0);
+                setScore(0);
+                setFeedback(null);
+            };
+
+            const handleAnswer = (userAnswer) => {
+                const currentQ = questions[currentQuestionIdx];
+                let isCorrect = false;
+
+                if (currentQ.type === 'scramble') {
+                    // Remove punctuation for comparison just in case
+                    isCorrect = userAnswer === currentQ.answer.replace(/。|！/g, "");
+                } else {
+                    isCorrect = userAnswer === currentQ.answer;
+                }
+
+                if (isCorrect) {
+                    setScore(prev => prev + 1);
+                }
+
+                setFeedback({
+                    isCorrect,
+                    onNext: handleNext
+                });
+            };
+
+            const handleNext = () => {
+                setFeedback(null);
+                setCurrentAnswer("");
+                if (currentQuestionIdx < questions.length - 1) {
+                    setCurrentQuestionIdx(prev => prev + 1);
+                } else {
+                    setGameState('end');
+                }
+            };
+
+            return (
+                <div className="min-h-screen nature-bg flex flex-col items-center py-10 px-4">
+                    {/* Header / Progress */}
+                    {gameState === 'playing' && (
+                        <div className="w-full max-w-2xl mb-8 flex justify-between items-center bg-white/80 p-4 rounded-xl shadow-sm backdrop-blur-sm">
+                            <div className="flex items-center gap-2 text-green-800 font-bold">
+                                <i className="fas fa-map-marker-alt"></i>
+                                <span>第 {currentQuestionIdx + 1} / {questions.length} 關</span>
+                            </div>
+                            <div className="flex-1 mx-4 bg-gray-200 rounded-full h-2">
+                                <div 
+                                    className="bg-green-500 h-2 rounded-full transition-all duration-300"
+                                    style={{ width: `${((currentQuestionIdx) / questions.length) * 100}%` }}
+                                ></div>
+                            </div>
+                            <div className="flex items-center gap-2 text-yellow-600 font-bold">
+                                <i className="fas fa-star"></i>
+                                <span>{score}</span>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Game Content */}
+                    <div className="w-full">
+                        {gameState === 'start' && <StartScreen onStart={handleStart} />}
+                        
+                        {gameState === 'playing' && (
+                            <QuestionCard 
+                                question={questions[currentQuestionIdx]} 
+                                onAnswer={handleAnswer}
+                                feedback={feedback}
+                                currentAnswer={currentAnswer}
+                                setCurrentAnswer={setCurrentAnswer}
+                            />
+                        )}
+                        
+                        {gameState === 'end' && (
+                            <EndScreen 
+                                score={score} 
+                                total={questions.length} 
+                                onRestart={handleStart} 
+                            />
+                        )}
+                    </div>
+
+                    {/* Footer Decoration */}
+                    <div className="fixed bottom-0 left-0 w-full pointer-events-none opacity-50">
+                        <svg viewBox="0 0 1440 320" className="w-full h-auto">
+                            <path fill="#22c55e" fillOpacity="0.2" d="M0,224L48,213.3C96,203,192,181,288,181.3C384,181,480,203,576,224C672,245,768,267,864,261.3C960,256,1056,224,1152,197.3C1248,171,1344,149,1392,138.7L1440,128L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path>
+                        </svg>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
